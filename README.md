@@ -44,3 +44,10 @@ lisibles aussi par l’appareil photo natif.
 
 Ajouter une recette : une entrée dans `src/data/recipes.js` (étapes = ids d’actions,
 un sous-tableau = étapes dans un ordre libre).
+
+## Déploiement
+
+Chaque push sur `main` construit le jeu et publie `dist/` sur la branche `gh-pages`
+(workflow `.github/workflows/pages.yml`). Dans *Settings → Pages*, choisir
+*Deploy from a branch* → `gh-pages` / `(root)`.
+Le jeu est alors servi sur `https://lekstonjm.github.io/night-day/`.
