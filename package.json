@@ -1,0 +1,31 @@
+{
+  "name": "night-day",
+  "version": "1.0.0",
+  "description": "Night & Day — simulateur 3D PWA : coffee shop le jour, bar à cocktails la nuit",
+  "scripts": {
+    "dev": "vite --host",
+    "build": "vite build",
+    "preview": "vite preview --host"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/lekstonjm/night-day.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "bugs": {
+    "url": "https://github.com/lekstonjm/night-day/issues"
+  },
+  "homepage": "https://github.com/lekstonjm/night-day#readme",
+  "dependencies": {
+    "jsqr": "^1.4.0",
+    "qrcode": "^1.5.4",
+    "three": "^0.187.0"
+  },
+  "devDependencies": {
+    "vite": "^8.4.1"
+  },
+  "type": "module",
+  "private": true
+}
