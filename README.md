@@ -2,6 +2,8 @@
 
 Jeu PWA en three.js : **coffee shop de spécialité le jour, bar à cocktails de luxe la nuit**.
 
+![Le bar la nuit](docs/nuit.png)
+
 ## Lancer
 
 ```bash
