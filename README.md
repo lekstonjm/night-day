@@ -47,7 +47,6 @@ un sous-tableau = étapes dans un ordre libre).
 
 ## Déploiement
 
-Chaque push sur `main` construit le jeu et publie `dist/` sur la branche `gh-pages`
-(workflow `.github/workflows/pages.yml`). Dans *Settings → Pages*, choisir
-*Deploy from a branch* → `gh-pages` / `(root)`.
-Le jeu est alors servi sur `https://lekstonjm.github.io/night-day/`.
+Chaque push sur `main` construit le jeu et le publie sur GitHub Pages
+(workflow `.github/workflows/pages.yml`). Dans *Settings → Pages*, *Source* doit être
+**GitHub Actions**. Le jeu est servi sur `https://lekstonjm.github.io/night-day/`.
