@@ -250,8 +250,8 @@ export class DrinkView {
     const W = this.canvas.width, H = this.canvas.height;
     const night = this.data.mode === 'night';
     const bg = ctx.createRadialGradient(W / 2, H * 0.45, 10, W / 2, H * 0.5, Math.max(W, H) * 0.8);
-    if (night) { bg.addColorStop(0, '#3a2a1e'); bg.addColorStop(0.6, '#140f0c'); bg.addColorStop(1, '#050505'); }
-    else { bg.addColorStop(0, '#fbf3e4'); bg.addColorStop(0.6, '#e9d9bd'); bg.addColorStop(1, '#bfa47e'); }
+    if (night) { bg.addColorStop(0, '#3a2a1e'); bg.addColorStop(0.6, '#121010'); bg.addColorStop(1, '#040404'); }
+    else { bg.addColorStop(0, '#f4f2ee'); bg.addColorStop(0.6, '#dcd8d1'); bg.addColorStop(1, '#a9a49c'); }
     ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
 
     // Échelle : le verre occupe ~60 % de la hauteur

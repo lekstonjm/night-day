@@ -399,8 +399,7 @@ class DayTrack extends Track {
         e.pluck(this.scale[idx], tt, 0.05, Math.sin(s) * 0.5, 'triangle', 0.4);
       }
     }
-    // Oiseaux (ambiance campagne)
-    if (st === 0 && Math.random() < 0.18) e.bird(t + Math.random() * 1.5);
+
   }
 }
 

@@ -1,3 +1,6 @@
+import '@fontsource/oswald/400.css';
+import '@fontsource/oswald/500.css';
+import '@fontsource/oswald/600.css';
 import './style.css';
 import { $ } from './ui/dom.js';
 import { audio } from './audio/audio.js';
@@ -41,6 +44,7 @@ async function go(where) {
   }
   $('#loading').classList.remove('hidden');
   try {
+    await Promise.all(['500 40px Oswald', '600 40px Oswald'].map((f) => document.fonts.load(f))).catch(() => {});
     const { Game } = await import('./game/Game.js');
     window.game = new Game({ type: where });
   } catch (e) {

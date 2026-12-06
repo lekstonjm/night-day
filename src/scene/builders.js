@@ -166,7 +166,7 @@ export const STATION_BUILDERS = {
   },
   espresso() {
     const g = new THREE.Group();
-    const enamel = M.std('#8fa79a', { roughness: 0.25, metalness: 0.1 });
+    const enamel = M.std('#232325', { roughness: 0.35, metalness: 0.6 });
     g.add(at(box(0.95, 0.46, 0.5, enamel), 0, 0.29, -0.05));
     g.add(at(box(1.0, 0.04, 0.55, M.chrome()), 0, 0.53, -0.05));
     g.add(at(box(0.9, 0.04, 0.3, M.chrome()), 0, 0.03, 0.18));

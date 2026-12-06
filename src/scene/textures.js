@@ -118,3 +118,111 @@ export function chalkTex(lines) {
     lines.slice(1).forEach((l, i) => g.fillText(l, w / 2, 150 + i * 52));
   });
 }
+
+// ——— Style industriel ———
+export function rawBrickTex(repeat = [6, 3]) {
+  return canvasTex(512, 512, (g, w, h) => {
+    g.fillStyle = '#5a4a42'; g.fillRect(0, 0, w, h);
+    const bh = 28, bw = 84;
+    for (let r = 0; r < h / bh; r++) {
+      for (let c = -1; c < w / bw + 1; c++) {
+        const x = c * bw + (r % 2 ? bw / 2 : 0);
+        const v = Math.random();
+        const base = v < 0.15 ? [96, 62, 50] : v < 0.3 ? [150, 92, 70] : [124, 70, 52];
+        const j = Math.random() * 24 - 12;
+        g.fillStyle = `rgb(${base[0] + j},${base[1] + j * 0.6},${base[2] + j * 0.5})`;
+        g.fillRect(x + 2, r * bh + 2, bw - 4, bh - 4);
+        // efflorescences / peinture blanche ancienne
+        if (Math.random() < 0.25) { g.fillStyle = `rgba(230,225,215,${Math.random() * 0.25})`; g.fillRect(x + 2 + Math.random() * 30, r * bh + 2, 20 + Math.random() * 40, bh - 4); }
+      }
+    }
+    for (let i = 0; i < 3000; i++) { g.fillStyle = `rgba(0,0,0,${Math.random() * 0.12})`; g.fillRect(Math.random() * w, Math.random() * h, 2, 2); }
+  }, repeat);
+}
+
+export function concreteTex(repeat = [4, 3], base = 168) {
+  return canvasTex(512, 512, (g, w, h) => {
+    g.fillStyle = `rgb(${base},${base - 2},${base - 6})`; g.fillRect(0, 0, w, h);
+    for (let i = 0; i < 70; i++) {
+      const x = Math.random() * w, y = Math.random() * h, r = 20 + Math.random() * 90;
+      const gr = g.createRadialGradient(x, y, 0, x, y, r);
+      const d = Math.random() < 0.5 ? 0 : 255;
+      gr.addColorStop(0, `rgba(${d},${d},${d},${0.04 + Math.random() * 0.05})`); gr.addColorStop(1, 'rgba(0,0,0,0)');
+      g.fillStyle = gr; g.fillRect(x - r, y - r, r * 2, r * 2);
+    }
+    for (let i = 0; i < 2500; i++) { const v = Math.random() < 0.5 ? 60 : 220; g.fillStyle = `rgba(${v},${v},${v},${Math.random() * 0.25})`; g.fillRect(Math.random() * w, Math.random() * h, 1.5, 1.5); }
+  }, repeat);
+}
+
+export function subwayTex(repeat = [8, 3]) {
+  return canvasTex(512, 512, (g, w, h) => {
+    g.fillStyle = '#3a3a3a'; g.fillRect(0, 0, w, h);
+    const th = 32, tw = 64;
+    for (let r = 0; r < h / th; r++) for (let c = -1; c < w / tw + 1; c++) {
+      const x = c * tw + (r % 2 ? tw / 2 : 0), y = r * th;
+      const gr = g.createLinearGradient(0, y, 0, y + th);
+      gr.addColorStop(0, '#fbfbf8'); gr.addColorStop(1, '#dedcd6');
+      g.fillStyle = gr;
+      g.beginPath(); g.roundRect(x + 2, y + 2, tw - 4, th - 4, 5); g.fill();
+    }
+  }, repeat);
+}
+
+export function cityTex(night) {
+  return canvasTex(1024, 512, (g, w, h) => {
+    const gr = g.createLinearGradient(0, 0, 0, h);
+    if (night) { gr.addColorStop(0, '#05070f'); gr.addColorStop(0.75, '#1c2140'); gr.addColorStop(1, '#3a2a40'); }
+    else { gr.addColorStop(0, '#b9cfe0'); gr.addColorStop(0.75, '#e8e6e0'); gr.addColorStop(1, '#f1e6d4'); }
+    g.fillStyle = gr; g.fillRect(0, 0, w, h);
+    if (night) for (let i = 0; i < 120; i++) { g.fillStyle = `rgba(255,255,240,${Math.random() * 0.7})`; g.fillRect(Math.random() * w, Math.random() * h * 0.4, 1.5, 1.5); }
+    // deux plans d’immeubles
+    const layers = night ? [['#151a2c', 0.45], ['#0a0c14', 0.3]] : [['#a9b4bf', 0.45], ['#7d8792', 0.3]];
+    let seed = 7;
+    const rnd = () => ((seed = (seed * 9301 + 49297) % 233280) / 233280);
+    layers.forEach(([col, top], k) => {
+      let x = -20;
+      while (x < w) {
+        const bw = 40 + rnd() * 90, bh = h * (top + rnd() * 0.35) + k * 40;
+        const y = h - bh;
+        g.fillStyle = col; g.fillRect(x, y, bw, bh);
+        if (rnd() < 0.25) { // château d’eau
+          g.fillRect(x + bw * 0.3, y - 34, 26, 22); g.fillRect(x + bw * 0.3 + 4, y - 12, 2, 12); g.fillRect(x + bw * 0.3 + 20, y - 12, 2, 12);
+          g.beginPath(); g.moveTo(x + bw * 0.3 - 2, y - 34); g.lineTo(x + bw * 0.3 + 13, y - 46); g.lineTo(x + bw * 0.3 + 28, y - 34); g.fill();
+        }
+        // fenêtres
+        for (let wy = y + 10; wy < h - 8; wy += 16) for (let wx = x + 6; wx < x + bw - 8; wx += 12) {
+          if (night) { if (rnd() < 0.35) { g.fillStyle = rnd() < 0.8 ? 'rgba(255,200,110,0.85)' : 'rgba(180,220,255,0.7)'; g.fillRect(wx, wy, 6, 8); } }
+          else if (rnd() < 0.5) { g.fillStyle = 'rgba(255,255,255,0.18)'; g.fillRect(wx, wy, 6, 8); }
+        }
+        x += bw + rnd() * 6;
+      }
+    });
+  });
+}
+
+export function stencilTex() {
+  return canvasTex(1024, 300, (g, w, h) => {
+    g.clearRect(0, 0, w, h);
+    g.fillStyle = 'rgba(245,242,235,0.92)';
+    g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.font = '600 150px Oswald, "Arial Narrow", Impact, sans-serif';
+    g.fillText('NIGHT & DAY', w / 2, h * 0.42);
+    g.font = '500 40px Oswald, "Arial Narrow", sans-serif';
+    g.fillText('C O F F E E   R O A S T E R S   ·   E S T .  2 0 2 6', w / 2, h * 0.85);
+    // usure de peinture
+    g.globalCompositeOperation = 'destination-out';
+    for (let i = 0; i < 900; i++) { g.fillStyle = `rgba(0,0,0,${Math.random() * 0.6})`; g.fillRect(Math.random() * w, Math.random() * h, 2 + Math.random() * 4, 2 + Math.random() * 3); }
+  });
+}
+
+export function letterboardTex(lines) {
+  return canvasTex(512, 640, (g, w, h) => {
+    g.fillStyle = '#151515'; g.fillRect(0, 0, w, h);
+    g.strokeStyle = '#262626'; g.lineWidth = 1;
+    for (let y = 0; y < h; y += 8) { g.beginPath(); g.moveTo(0, y); g.lineTo(w, y); g.stroke(); }
+    g.fillStyle = '#f2f0ea'; g.textAlign = 'center';
+    g.font = '600 52px Oswald, "Arial Narrow", sans-serif'; g.fillText(lines[0].toUpperCase(), w / 2, 90);
+    g.font = '500 30px Oswald, "Arial Narrow", sans-serif';
+    lines.slice(1).forEach((l, i) => g.fillText(l.toUpperCase(), w / 2, 170 + i * 62));
+  });
+}

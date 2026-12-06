@@ -2,6 +2,7 @@
 
 Jeu PWA en three.js : **coffee shop de spécialité le jour, bar à cocktails de luxe la nuit**.
 
+![Le bar le jour](docs/jour.png)
 ![Le bar la nuit](docs/nuit.png)
 
 ## Lancer
@@ -18,7 +19,10 @@ La caméra (scan des QR codes) et le capteur d’inclinaison exigent **HTTPS** s
 ## Modes
 
 - **Solo** : des clients commandent, la patience s’écoule. Associez un ticket à un poste (P1–P3),
-  prenez le bon verre au rack, puis touchez ingrédients (étagères) et machines dans l’ordre de la recette.
+  prenez le bon verre au rack, puis touchez ingrédients et machines dans l’ordre de la recette.
+  Toucher une étagère zoome dessus (étiquettes lisibles, ingrédients de la recette en surbrillance) ;
+  toucher un ingrédient le prend en main, agrandi, avec sa fiche et un bouton *Ajouter*.
+  Les étapes du guide sont cliquables pour retrouver un ingrédient ou une machine.
   Les machines prennent du temps : lancez une extraction et préparez autre chose en parallèle.
   Après le service de jour, le bar bascule en ambiance nuit, et ainsi de suite.
 - **Barista (multi)** : pas de commandes automatiques ; scannez le QR code affiché par les clients.

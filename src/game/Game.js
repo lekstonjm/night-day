@@ -61,6 +61,11 @@ export class Game {
       </div>
       <div class="tickets" id="tickets"></div>
       <div class="guide" id="guide"></div>
+      <div class="viewbar">
+        <button class="btn small" id="b-view">🫙 Étagères</button>
+        <div class="zoom"><button class="icon-btn" id="b-zin" title="Zoomer">＋</button><button class="icon-btn" id="b-zout" title="Dézoomer">－</button></div>
+      </div>
+      <div class="held hidden" id="held"></div>
       <div class="bottom">
         <div class="steps" id="steps"></div>
         <div class="bottom-row">
@@ -79,6 +84,9 @@ export class Game {
     $('#b-undo').onclick = () => this.undo();
     $('#b-trash').onclick = () => this.trash();
     $('#b-serve').onclick = () => this.serve();
+    $('#b-view').onclick = () => (this.scene.view === 'shelf' ? this.toCounter() : this.toShelf());
+    $('#b-zin').onclick = () => this.scene.setZoom(this.scene.zoom * 1.2);
+    $('#b-zout').onclick = () => this.scene.setZoom(this.scene.zoom / 1.2);
     if (this.type === 'bar') {
       $('#b-scan').onclick = () => this.scanOrder();
       $('#b-switch').onclick = () => this.setMode(this.mode === 'day' ? 'night' : 'day');
@@ -87,6 +95,7 @@ export class Game {
     this.hoverEl = h('div', { class: 'hover-label hidden' });
     this.floatLayer.appendChild(this.hoverEl);
     this.rings = {};
+    this.tags = {};
     this.renderAll();
   }
 
@@ -176,12 +185,13 @@ export class Game {
       const sep = p.group !== lastGroup ? '' : ' grouped';
       lastGroup = p.group;
       const lbl = this.help ? actionLabel(p.action) : '•••';
-      return `<li class="${p.done ? 'done' : ''}${sep}">${lbl}<em>${this.whereIs(p.action)}</em></li>`;
+      return `<li class="${p.done ? 'done' : ''}${sep}" data-a="${p.action}">${lbl}<em>${this.whereIs(p.action)}</em></li>`;
     }).join('');
     const vOk = d.vessel === r.vessel;
     g.innerHTML = `<div class="g-title">${r.name}</div><div class="g-desc">${r.desc}</div>
       <ol><li class="${vOk ? 'done' : ''}">${VESSELS[r.vessel].label}<em>rack</em></li>${items}</ol>
-      <div class="g-note">Les étapes indentées se font dans n’importe quel ordre.</div>`;
+      <div class="g-note">Les étapes indentées se font dans n’importe quel ordre. Touchez une étape pour la trouver.</div>`;
+    g.querySelectorAll('li[data-a]').forEach((li) => { li.onclick = () => this.locate(li.dataset.a); });
   }
 
   whereIs(action) {
@@ -203,9 +213,14 @@ export class Game {
   onPick(p, x, y) {
     audio.init();
     closePop();
-    if (!p) return;
+    if (!p) { if (this.scene.held) this.putBack(); return; }
+    if (p.type === 'ingredient') {
+      if (this.heldId === p.id) return this.addHeld();
+      if (this.scene.view !== 'shelf') this.toShelf(this.scene.ingredientX(p.id));
+      return this.pickUp(p.id);
+    }
+    if (this.scene.view === 'shelf') this.toCounter();
     if (p.type === 'slot') return this.selectSlot(p.id);
-    if (p.type === 'ingredient') return this.doAction(p.id, x, y);
     const acts = stationActions(p.id, this.mode);
     if (acts.length === 1) return this.doAction(acts[0], x, y);
     const st = STATIONS[p.id];
@@ -358,6 +373,96 @@ export class Game {
     new DrinkView(payload, { onClose: () => { this.paused = false; this.checkEnd(); } });
   }
 
+
+  // ——————————————————— Étagères & prise en main ———————————————————
+  toShelf(x) {
+    this.scene.enterShelf(x);
+    $('#b-view').textContent = '← Comptoir';
+    document.body.classList.add('shelf-view');
+    audio.sfx('click');
+  }
+
+  toCounter() {
+    this.putBack(true);
+    this.scene.exitShelf();
+    $('#b-view').textContent = '🫙 Étagères';
+    document.body.classList.remove('shelf-view');
+  }
+
+  neededActions() {
+    const d = this.slots[this.active];
+    const o = d?.target ? this.orders.find((x) => x.id === d.target) : null;
+    if (!o) return new Set();
+    return new Set(progress(d, o.recipe).filter((p) => !p.done).map((p) => p.action));
+  }
+
+  pickUp(id) {
+    this.scene.pickup(id);
+    this.heldId = id;
+    audio.sfx(INGREDIENTS[id].kind === 'tin' ? 'beans' : 'glass');
+    const ing = INGREDIENTS[id];
+    const needed = this.neededActions().has(id);
+    const kind = { tin: ing.prep ? 'Grains / feuilles' : 'Boîte', jar: 'Bocal', carton: 'Bouteille de lait', bottle: 'Bouteille', fruit: 'Fruits frais', egg: 'Œufs frais' }[ing.kind];
+    const el = $('#held');
+    el.innerHTML = `
+      <div class="hd-kind">${kind}${needed ? '<span class="hd-need">dans la recette</span>' : ''}</div>
+      <div class="hd-name">${ing.label}</div>
+      ${ing.note ? `<div class="hd-note">${ing.note}</div>` : ''}
+      <div class="hd-btns"><button class="btn ghost" id="hd-back">Reposer</button><button class="btn accent" id="hd-add">Ajouter · P${this.active + 1}</button></div>`;
+    el.classList.remove('hidden');
+    el.querySelector('#hd-back').onclick = () => this.putBack();
+    el.querySelector('#hd-add').onclick = () => this.addHeld();
+  }
+
+  addHeld() {
+    const id = this.heldId;
+    if (!id) return;
+    const before = this.slots[this.active]?.steps.length ?? -1;
+    const r = $('#hd-add')?.getBoundingClientRect();
+    this.doAction(id, r ? r.left + r.width / 2 : innerWidth / 2, r ? r.top : innerHeight / 2);
+    const after = this.slots[this.active]?.steps.length ?? -1;
+    if (after !== before || this.slots[this.active]?.pending) this.putBack();
+  }
+
+  putBack(silent) {
+    if (!this.heldId) return;
+    this.scene.release();
+    this.heldId = null;
+    $('#held').classList.add('hidden');
+    if (!silent) audio.sfx('tick');
+  }
+
+  // Touche une étape du guide : on montre où elle se trouve
+  locate(action) {
+    const a = ACTIONS[action];
+    if (a.ingredient) {
+      this.toShelf(this.scene.ingredientX(action));
+      this.pickUp(action);
+    } else {
+      if (this.scene.view === 'shelf') this.toCounter();
+      const st = STATIONS[a.station];
+      this.scene.focusOn(st.x);
+      this.scene.flash({ type: 'station', id: a.station });
+    }
+  }
+
+  // Étiquettes lisibles sous les ingrédients (vue étagères), recette en cours mise en avant
+  updateTags() {
+    const show = this.scene.view === 'shelf' && !this.heldId;
+    const needed = show ? this.neededActions() : null;
+    for (const [id, ing] of Object.entries(INGREDIENTS)) {
+      const visible = show && (ing.mode === 'both' || ing.mode === this.mode) && id !== this.heldId;
+      let t = this.tags[id];
+      if (!visible) { if (t) t.style.display = 'none'; continue; }
+      if (!t) { t = this.tags[id] = h('div', { class: 'shelf-tag' }, ing.short); this.floatLayer.appendChild(t); }
+      const p = this.scene.project('ingredient', id, -0.02);
+      if (!p || !p.visible) { t.style.display = 'none'; continue; }
+      t.style.display = '';
+      t.style.left = p.x + 'px'; t.style.top = p.y + 'px';
+      t.classList.toggle('need', needed.has(id));
+    }
+  }
+
   // ——————————————————— Multijoueur ———————————————————
   introBar() {
     const body = h('div');
@@ -393,6 +498,7 @@ export class Game {
 
   // ——————————————————— Service ———————————————————
   setMode(mode, instant) {
+    if (this.heldId) this.putBack(true);
     this.mode = mode;
     document.body.classList.toggle('night', mode === 'night');
     document.body.classList.toggle('day', mode === 'day');
@@ -468,7 +574,7 @@ export class Game {
   }
 
   frame(dt) {
-    if (this.paused) { this.updateRings(); return; }
+    if (this.paused) { this.updateRings(); this.updateTags(); return; }
     this.now += dt;
     // fin des actions minutées
     let dirty = false;
@@ -514,6 +620,7 @@ export class Game {
       this.updateClock();
     }
     this.updateRings();
+    this.updateTags();
   }
 
   updateClock() {
