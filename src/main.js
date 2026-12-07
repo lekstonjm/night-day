@@ -7,8 +7,9 @@ import { audio } from './audio/audio.js';
 import { decodePayload, unpackDrink } from './multi/qr.js';
 import { fmtMoney, toast } from './ui/dom.js';
 
-const night = new Date().getHours() >= 18 || new Date().getHours() < 5;
-document.body.classList.add(night ? 'night' : 'day');
+const hour = new Date().getHours();
+let startMode = localStorage.getItem('nd-mode') || (hour >= 18 || hour < 5 ? 'night' : 'day');
+document.body.classList.add(startMode);
 
 function home() {
   const el = $('#home');
@@ -20,6 +21,10 @@ function home() {
       <div class="h-kicker">Coffee shop le jour · Bar à cocktails la nuit</div>
       <h1>Night <span>&amp;</span> Day</h1>
       <p class="h-tag">Torréfaction de grands crus, shakers et champagne rosé.</p>
+      <div class="h-mode"><span>Ambiance</span><div class="tabs">
+        <button data-m="day" class="${startMode === 'day' ? 'on' : ''}">☀️ Coffee shop</button>
+        <button data-m="night" class="${startMode === 'night' ? 'on' : ''}">🌙 Bar à cocktails</button>
+      </div></div>
       <div class="h-btns">
         <button class="btn accent big" data-go="solo">Jouer en solo<small>Gérez les commandes, servez à temps</small></button>
         <button class="btn big" data-go="bar">Barista · multijoueur<small>Scannez les commandes des clients</small></button>
@@ -31,6 +36,15 @@ function home() {
       </div>
     </div>`;
   el.querySelectorAll('[data-go]').forEach((b) => { b.onclick = () => go(b.dataset.go); });
+  el.querySelectorAll('.h-mode button').forEach((b) => {
+    b.onclick = () => {
+      startMode = b.dataset.m;
+      localStorage.setItem('nd-mode', startMode);
+      document.body.classList.toggle('night', startMode === 'night');
+      document.body.classList.toggle('day', startMode === 'day');
+      el.querySelectorAll('.h-mode button').forEach((x) => x.classList.toggle('on', x === b));
+    };
+  });
   if (deferredInstall) showInstall();
 }
 
@@ -46,7 +60,7 @@ async function go(where) {
   try {
     await Promise.all(['500 40px Oswald', '600 40px Oswald'].map((f) => document.fonts.load(f))).catch(() => {});
     const { Game } = await import('./game/Game.js');
-    window.game = new Game({ type: where });
+    window.game = new Game({ type: where, startMode });
   } catch (e) {
     console.error(e);
     toast('Impossible de lancer la 3D : ' + e.message, 'bad');

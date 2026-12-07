@@ -16,7 +16,7 @@ const MAX_ORDERS = 4;
 let orderUid = 1;
 
 export class Game {
-  constructor({ type, onQuit }) {
+  constructor({ type, onQuit, startMode = 'day' }) {
     this.type = type; // 'solo' | 'bar'
     this.onQuit = onQuit;
     this.mode = 'day';
@@ -38,7 +38,7 @@ export class Game {
     this.scene.onHover = (p, x, y) => this.onHover(p, x, y);
     this.scene.onFrame = (dt) => this.frame(dt);
     this.buildHud();
-    this.setMode('day', true);
+    this.setMode(startMode, true);
     if (type === 'solo') this.startService(true);
     else this.introBar();
   }
@@ -89,7 +89,7 @@ export class Game {
     $('#b-zout').onclick = () => this.scene.setZoom(this.scene.zoom / 1.2);
     if (this.type === 'bar') {
       $('#b-scan').onclick = () => this.scanOrder();
-      $('#b-switch').onclick = () => this.setMode(this.mode === 'day' ? 'night' : 'day');
+      $('#b-switch').onclick = () => this.switchAmbiance(this.mode === 'day' ? 'night' : 'day');
     }
     this.floatLayer = $('#float-layer');
     this.hoverEl = h('div', { class: 'hover-label hidden' });
@@ -683,13 +683,36 @@ export class Game {
     const body = h('div');
     body.innerHTML = `<h2>Pause</h2><p>${fmtMoney(this.money)} en caisse.</p>
       <label class="toggle"><input type="checkbox" id="o-music" ${audio.musicOn ? 'checked' : ''}> Musique</label>
-      <label class="toggle"><input type="checkbox" id="o-sfx" ${audio.sfxOn ? 'checked' : ''}> Bruitages</label>`;
+      <label class="toggle"><input type="checkbox" id="o-sfx" ${audio.sfxOn ? 'checked' : ''}> Bruitages</label>
+      <div class="pause-mode"><span>Ambiance</span><div class="tabs">
+        <button data-m="day" class="${this.mode === 'day' ? 'on' : ''}">☀️ Coffee shop</button>
+        <button data-m="night" class="${this.mode === 'night' ? 'on' : ''}">🌙 Bar à cocktails</button></div>
+        ${this.type === 'solo' ? '<small class="muted">Changer d’ambiance démarre un nouveau service.</small>' : ''}</div>`;
+    body.querySelectorAll('.pause-mode button').forEach((b) => {
+      b.onclick = () => {
+        if (b.dataset.m === this.mode) return;
+        closeModal();
+        this.switchAmbiance(b.dataset.m);
+      };
+    });
     body.querySelector('#o-music').onchange = (e) => { audio.setMusic(e.target.checked); $('#b-music').classList.toggle('off', !audio.musicOn); };
     body.querySelector('#o-sfx').onchange = (e) => audio.setSfx(e.target.checked);
     modal(body, [
       { label: 'Quitter', cls: 'ghost', onClick: () => { closeModal(); this.quit(); } },
       { label: 'Reprendre', cls: 'accent', onClick: () => { closeModal(); this.paused = was; } },
     ], { onClose: () => { this.paused = was; } });
+  }
+
+  // Change d’ambiance à la demande (en solo : nouveau service dans l’autre ambiance)
+  switchAmbiance(mode) {
+    localStorage.setItem('nd-mode', mode);
+    if (this.type !== 'solo') { this.setMode(mode); this.paused = false; return; }
+    this.orders = [];
+    this.slots = [null, null, null];
+    this.stationBusy = {};
+    this.paused = true;
+    this.setMode(mode);
+    setTimeout(() => this.startService(false), 900);
   }
 
   quit() {

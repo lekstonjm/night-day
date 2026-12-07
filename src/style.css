@@ -274,3 +274,8 @@ body.shelf-view .guide .g-desc, body.shelf-view .guide .g-note { display: none; 
   .held { bottom: calc(112px + var(--safe-b)); }
   body.shelf-view .guide { display: none; }
 }
+
+.h-mode, .pause-mode { margin: 0 0 14px; }
+.h-mode > span, .pause-mode > span { display: block; font-size: 0.68em; text-transform: uppercase; letter-spacing: 0.16em; color: var(--muted); margin-bottom: 6px; text-align: center; }
+.pause-mode { margin-top: 14px; }
+.pause-mode small { display: block; text-align: center; }

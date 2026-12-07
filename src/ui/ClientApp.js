@@ -12,7 +12,7 @@ export class ClientApp {
     this.onQuit = onQuit;
     this.root = $('#client');
     this.root.classList.remove('hidden');
-    this.mode = new Date().getHours() >= 18 || new Date().getHours() < 5 ? 'night' : 'day';
+    this.mode = localStorage.getItem('nd-mode') || (new Date().getHours() >= 18 || new Date().getHours() < 5 ? 'night' : 'day');
     this.name = localStorage.getItem('nd-name') || '';
     this.history = JSON.parse(localStorage.getItem('nd-history') || '[]');
     this.renderMenu();
