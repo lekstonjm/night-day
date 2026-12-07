@@ -43,7 +43,7 @@ lisibles aussi par l’appareil photo natif.
 | `src/game/` | logique de service, évaluation des boissons |
 | `src/drink/` | vue « boire » (physique 2D du liquide + accéléromètre) |
 | `src/multi/` | génération / scan des QR codes |
-| `src/audio/` | musique procédurale (électro chill le jour, jazz baroque la nuit) et bruitages |
+| `src/audio/` | musique procédurale (électro chill le jour, lo-fi jazz la nuit) et bruitages |
 | `public/` | manifest, service worker, icônes |
 
 Ajouter une recette : une entrée dans `src/data/recipes.js` (étapes = ids d’actions,

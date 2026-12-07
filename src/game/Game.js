@@ -518,7 +518,7 @@ export class Game {
     const body = h('div', { class: 'intro' });
     body.innerHTML = `<div class="intro-icon">${night ? '🌙' : '☀️'}</div>
       <h2>${night ? `Nuit ${this.dayNum} — le bar à cocktails` : `Jour ${this.dayNum} — le coffee shop`}</h2>
-      <p>${night ? 'Lumières tamisées, jazz baroque : place aux cocktails de luxe.' : 'Lumière douce, électro feutrée : cafés grands crus, thés et chocolats.'}</p>
+      <p>${night ? 'Lumières tamisées, lo-fi jazz : place aux cocktails de luxe.' : 'Lumière douce, électro feutrée : cafés grands crus, thés et chocolats.'}</p>
       ${first ? `<ol class="howto"><li>Touchez un <b>ticket</b> pour l’associer au poste actif (P1, P2, P3).</li>
       <li>Prenez le bon <b>verre</b> sur le rack, puis touchez ingrédients et machines dans l’ordre de la recette.</li>
       <li>Les machines prennent du temps : lancez une extraction et passez à un autre poste !</li>

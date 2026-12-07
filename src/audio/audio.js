@@ -1,5 +1,5 @@
 // Moteur audio entièrement procédural (WebAudio) : deux ambiances musicales + bruitages.
-// Jour : électro chill « campagne chic ». Nuit : jazz baroque (clavecin, contrebasse walking, ride swing).
+// Jour : électro chill. Nuit : lo-fi jazz feutré (Rhodes, contrebasse, balais, vinyle).
 
 const mtof = (m) => 440 * Math.pow(2, (m - 69) / 12);
 
@@ -29,8 +29,12 @@ class Engine {
     this.master.connect(comp).connect(ctx.destination);
 
     this.music = ctx.createGain();
-    this.music.gain.value = this.musicOn ? 0.55 : 0;
-    this.music.connect(this.master);
+    this.music.gain.value = this.musicOn ? this.musicLevel() : 0;
+    // filtre global « lo-fi » (ouvert le jour, feutré la nuit)
+    this.musicLP = ctx.createBiquadFilter();
+    this.musicLP.type = 'lowpass';
+    this.musicLP.frequency.value = 18000;
+    this.music.connect(this.musicLP).connect(this.master);
     this.sfxBus = ctx.createGain();
     this.sfxBus.gain.value = this.sfxOn ? 0.8 : 0;
     this.sfxBus.connect(this.master);
@@ -73,9 +77,11 @@ class Engine {
     return buf;
   }
 
+  musicLevel() { return this.mode === 'night' ? 0.36 : 0.5; }
+
   setMusic(on) {
     this.musicOn = on;
-    if (this.music) this.music.gain.setTargetAtTime(on ? 0.55 : 0, this.ctx.currentTime, 0.2);
+    if (this.music) this.music.gain.setTargetAtTime(on ? this.musicLevel() : 0, this.ctx.currentTime, 0.2);
   }
   setSfx(on) {
     this.sfxOn = on;
@@ -92,6 +98,9 @@ class Engine {
     this.delay.delayTime.value = mode === 'day' ? (60 / 92) * 0.75 : (60 / 126) * 0.66;
     this.track = mode === 'day' ? new DayTrack(this) : new NightTrack(this);
     this.track.start(ctx.currentTime + 0.3);
+    const now = ctx.currentTime;
+    this.musicLP.frequency.setTargetAtTime(mode === 'night' ? 2600 : 18000, now, 0.4);
+    if (this.musicOn) this.music.gain.setTargetAtTime(this.musicLevel(), now, 0.4);
   }
 
   // ——— Instruments ———
@@ -351,7 +360,7 @@ class Track {
       }
     }, 30);
   }
-  stop() { clearInterval(this.timer); }
+  stop() { clearInterval(this.timer); this.onStop && this.onStop(); }
 }
 
 class DayTrack extends Track {
@@ -403,61 +412,69 @@ class DayTrack extends Track {
   }
 }
 
+// Nuit : lo-fi jazz feutré — Rhodes, contrebasse, batterie aux balais, craquement de vinyle
 class NightTrack extends Track {
   constructor(e) {
-    super(e, 126, 3); // croches de triolet → swing
-    // Cycle des quintes baroque en la mineur
+    super(e, 74, 4); // doubles-croches, swing appuyé
     this.chords = [
-      [45, [57, 60, 64]], // Am
-      [38, [57, 62, 65]], // Dm
-      [43, [55, 59, 62, 65]], // G7
-      [48, [55, 60, 64, 67]], // Cmaj7
-      [41, [53, 57, 60, 64]], // Fmaj7
-      [47, [57, 59, 62, 65]], // Bm7b5
-      [40, [56, 59, 62, 64]], // E7
-      [45, [57, 60, 64, 69]], // Am
+      [38, [53, 57, 60, 64]], // Dm9
+      [43, [53, 57, 59, 64]], // G13
+      [36, [52, 55, 59, 62]], // Cmaj9
+      [45, [55, 59, 60, 64]], // Am9
+      [41, [52, 55, 57, 60]], // Fmaj9
+      [40, [55, 59, 62, 65]], // E7(#9)
+      [45, [55, 60, 64, 67]], // Am9
+      [43, [53, 57, 59, 62]], // G9 → retour
     ];
-    this.harm = [57, 59, 60, 62, 64, 65, 68, 69, 71, 72, 74, 76]; // la mineur harmonique
+    this.scale = [69, 72, 74, 76, 79, 81]; // la mineur pentatonique
+    this.startVinyl();
   }
+
+  startVinyl() {
+    const e = this.e, ctx = e.ctx;
+    const len = ctx.sampleRate * 4;
+    const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+    const d = buf.getChannelData(0);
+    for (let i = 0; i < len; i++) {
+      d[i] = (Math.random() * 2 - 1) * 0.04; // souffle
+      if (Math.random() < 0.0004) d[i] += (Math.random() < 0.5 ? -1 : 1) * (0.4 + Math.random() * 0.6); // craquements
+    }
+    const src = ctx.createBufferSource();
+    src.buffer = buf; src.loop = true;
+    const bp = ctx.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 2500; bp.Q.value = 0.4;
+    const g = ctx.createGain(); g.gain.value = 0;
+    g.gain.setTargetAtTime(0.16, ctx.currentTime, 1);
+    src.connect(bp).connect(g).connect(e.music);
+    src.start();
+    this.onStop = () => { g.gain.setTargetAtTime(0, ctx.currentTime, 0.3); src.stop(ctx.currentTime + 1.5); };
+  }
+
   play(s, t) {
     const e = this.e;
-    const bar = Math.floor(s / 12), st = s % 12;
-    const ci = bar % 8;
-    const [root, ch] = this.chords[ci];
-    const nextRoot = this.chords[(ci + 1) % 8][0];
-    const beat = Math.floor(st / 3), sub = st % 3;
-    // Ride swing : ding, ding-ga, ding, ding-ga
-    if (sub === 0) e.ride(t, beat % 2 ? 0.035 : 0.05);
-    if (sub === 2 && beat % 2 === 1) e.ride(t, 0.025);
-    // Balais sur 2 et 4 + charleston au pied
-    if (sub === 0 && beat % 2 === 1) { e.brush(t, 0.04); e.hat(t, 0.02); }
-    if (sub === 0 && beat % 2 === 0 && bar > 0) e.brush(t, 0.015, 0.5);
-    // Contrebasse walking
-    if (sub === 0 && bar >= 1) {
-      let m;
-      if (beat === 0) m = root;
-      else if (beat === 1) m = root + (ch[1] - ch[0] === 4 || ch.includes(root + 16) ? 4 : 3);
-      else if (beat === 2) m = root + 7;
-      else m = nextRoot + (bar % 2 ? 1 : -1);
-      while (m > 52) m -= 12;
-      while (m < 33) m += 12;
-      e.bass(m, t, 60 / this.bpm * 0.9, 0.3, true);
+    const bar = Math.floor(s / 16), st = s % 16;
+    const [root, ch] = this.chords[bar % 8];
+    const sw = st % 2 === 1 ? this.stepDur * 0.33 : 0; // swing lourd
+    const lazy = (Math.random() - 0.5) * 0.012; // jeu « derrière le temps »
+    const tt = t + sw + lazy;
+    // Rhodes : accord tenu + petite relance syncopée
+    if (st === 0) ch.forEach((m, i) => e.ep(m, t + 0.02 + i * 0.018, this.stepDur * 15, 0.032, i % 2 ? 0.3 : -0.3));
+    if (st === 11 && bar % 2 === 0) ch.slice(2).forEach((m, i) => e.ep(m + 12, tt + i * 0.015, this.stepDur * 4, 0.014));
+    // Batterie feutrée (à partir de la 2e mesure)
+    if (bar >= 1) {
+      if (st === 0 || st === 7 || (st === 10 && bar % 2)) e.kick(tt, 0.28);
+      if (st === 4 || st === 12) { e.brush(tt, 0.05, 0.22); e.clap(tt, 0.025); }
+      if (st % 2 === 0) e.hat(tt, st % 4 === 2 ? 0.014 : 0.008);
     }
-    // Clavecin : arpèges brisés sur croches swing
-    if (sub === 0 || sub === 2) {
-      const i8 = beat * 2 + (sub === 2 ? 1 : 0);
-      const tones = [...ch, ch[0] + 12, ch[1] + 12];
-      const pat = bar % 4 === 3
-        ? null
-        : [0, 2, 1, 3, 2, 4, 3, 1];
-      let m;
-      if (pat) m = tones[pat[i8] % tones.length];
-      else m = this.harm[(this.harm.length - 1 - i8 * 1) % this.harm.length] + (ci === 7 ? 0 : 0); // gamme descendante
-      e.harpsi(m, t, sub === 0 ? 0.06 : 0.045, (i8 % 2 ? 0.3 : -0.3));
-      if (sub === 0 && beat === 0) e.harpsi(root + 12, t, 0.04, 0);
+    // Contrebasse tranquille
+    if (bar >= 1 && (st === 0 || st === 7 || st === 8)) {
+      const m = st === 8 ? root + 7 : root;
+      e.bass(m - 12 < 28 ? m : m - 12, tt, this.stepDur * (st === 0 ? 6 : 3), 0.22, true);
     }
-    // Vibraphone feutré : note de tête tenue
-    if (st === 0 && bar % 2 === 0 && bar >= 4) e.vibe(ch[ch.length - 1] + 12, t, 60 / this.bpm * 3.5, 0.035);
+    // Vibraphone : quelques notes rares, beaucoup de silence
+    if (bar >= 4 && (st === 6 || st === 14)) {
+      const r = rng(bar * 4099 + st)();
+      if (r < 0.28) e.vibe(this.scale[Math.floor(rng(bar * 17 + st)() * this.scale.length)], tt, this.stepDur * 6, 0.022);
+    }
   }
 }
 
